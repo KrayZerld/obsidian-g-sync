@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, TFile, TFolder, setIcon, type App } from "obsidian";
+import { isSyncableImagePath, isSyncableVaultFilePath } from "../constants";
 import { normalizeRelativePath } from "../sync/HashUtil";
 
 export interface IgnorePathCandidate {
@@ -36,7 +37,7 @@ export class IgnorePathSuggest extends AbstractInputSuggest<IgnorePathCandidate>
 				const norm = normalizeRelativePath(af.path);
 				if (!norm) continue; // Skip Vault root itself
 				map.set(`d:${norm}`, { path: norm, kind: "folder" });
-			} else if (af instanceof TFile && af.extension.toLowerCase() === "md") {
+			} else if (af instanceof TFile && isSyncableVaultFilePath(af.path)) {
 				const norm = normalizeRelativePath(af.path);
 				if (!norm) continue;
 				map.set(`f:${norm}`, { path: norm, kind: "file" });
@@ -72,7 +73,13 @@ export class IgnorePathSuggest extends AbstractInputSuggest<IgnorePathCandidate>
 	renderSuggestion(item: IgnorePathCandidate, el: HTMLElement): void {
 		el.addClass("gsync-suggest-item");
 		const iconEl = el.createSpan({ cls: "gsync-suggest-icon" });
-		setIcon(iconEl, item.kind === "folder" ? "folder" : "file-text");
+		const iconName =
+			item.kind === "folder"
+				? "folder"
+				: isSyncableImagePath(item.path)
+					? "image"
+					: "file-text";
+		setIcon(iconEl, iconName);
 		el.createSpan({
 			cls: "gsync-suggest-path",
 			text: item.kind === "folder" ? `${item.path}/` : item.path,

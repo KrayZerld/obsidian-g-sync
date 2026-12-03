@@ -1,6 +1,7 @@
 import { TFile, type App, type FileSystemAdapter } from "obsidian";
-import { isPathUnderConfigDir, normalizeConfigDir } from "../constants";
+import { isPathUnderConfigDir, isSyncableVaultFilePath, normalizeConfigDir } from "../constants";
 import type {
+	BaselineEntry,
 	LocalFileSnapshot,
 	LocalVaultPort,
 	ScanScopeOptions,
@@ -34,22 +35,43 @@ export class LocalScanner implements LocalVaultPort {
 
 	async listMarkdownSnapshots(
 		shouldIgnorePath: (relativePath: string, isDir?: boolean) => boolean,
-		scope?: ScanScopeOptions
+		scope?: ScanScopeOptions,
+		baselineFiles?: Record<string, BaselineEntry>
 	): Promise<{ files: Map<string, LocalFileSnapshot>; warnings: SyncLogDetail[] }> {
 		const files = new Map<string, LocalFileSnapshot>();
 		const warnings: SyncLogDetail[] = [];
 		const activeConfigDir = normalizeConfigDir(scope?.configDir ?? this.configDir);
 
-		// 1. Scan normal Vault Markdown files
-		const mdFiles = this.app.vault.getMarkdownFiles();
-		for (const file of mdFiles) {
+		// 1. Scan normal Vault syncable files (.md & common image formats)
+		const vaultFiles = this.app.vault.getFiles();
+		for (const file of vaultFiles) {
 			const relPath = normalizeRelativePath(file.path);
 			if (isPathUnderConfigDir(relPath, activeConfigDir)) {
+				continue;
+			}
+			if (!isSyncableVaultFilePath(relPath)) {
 				continue;
 			}
 			if (shouldIgnorePath(relPath, false)) {
 				continue;
 			}
+
+			const cached = baselineFiles?.[relPath];
+			if (
+				cached &&
+				cached.md5 &&
+				file.stat.mtime === cached.localMtime &&
+				file.stat.size === cached.size
+			) {
+				files.set(relPath, {
+					relativePath: relPath,
+					md5: cached.md5,
+					mtime: file.stat.mtime,
+					size: file.stat.size,
+				});
+				continue;
+			}
+
 			try {
 				const buf = await this.app.vault.readBinary(file);
 				files.set(relPath, {
@@ -71,7 +93,13 @@ export class LocalScanner implements LocalVaultPort {
 
 		// 2. Optionally scan hidden Obsidian config directory (.obsidian) via vault.adapter
 		if (scope?.syncObsidianConfig) {
-			await this.scanHiddenConfigDir(activeConfigDir, shouldIgnorePath, files, warnings);
+			await this.scanHiddenConfigDir(
+				activeConfigDir,
+				shouldIgnorePath,
+				files,
+				warnings,
+				baselineFiles
+			);
 		}
 
 		return { files, warnings };
@@ -102,10 +130,11 @@ export class LocalScanner implements LocalVaultPort {
 		const existing = this.app.vault.getAbstractFileByPath(normalized);
 		if (existing instanceof TFile) {
 			await this.app.vault.modifyBinary(existing, content);
+			const mtime = await this.resolveLocalMtime(normalized, existing.stat.mtime);
 			return {
 				relativePath: normalized,
 				md5: computeMd5(content),
-				mtime: existing.stat.mtime || Date.now(),
+				mtime,
 				size: content.byteLength,
 			};
 		}
@@ -126,19 +155,21 @@ export class LocalScanner implements LocalVaultPort {
 		const existing = this.app.vault.getAbstractFileByPath(normalized);
 		if (existing instanceof TFile) {
 			await this.app.vault.modifyBinary(existing, content);
+			const mtime = await this.resolveLocalMtime(normalized, existing.stat.mtime);
 			return {
 				relativePath: normalized,
 				md5: computeMd5(content),
-				mtime: existing.stat.mtime || Date.now(),
+				mtime,
 				size: content.byteLength,
 			};
 		}
 
 		const created = await this.app.vault.createBinary(normalized, content);
+		const mtime = await this.resolveLocalMtime(normalized, created.stat.mtime);
 		return {
 			relativePath: normalized,
 			md5: computeMd5(content),
-			mtime: created.stat.mtime || Date.now(),
+			mtime,
 			size: content.byteLength,
 		};
 	}
@@ -179,7 +210,8 @@ export class LocalScanner implements LocalVaultPort {
 		configDir: string,
 		shouldIgnorePath: (relativePath: string, isDir?: boolean) => boolean,
 		files: Map<string, LocalFileSnapshot>,
-		warnings: SyncLogDetail[]
+		warnings: SyncLogDetail[],
+		baselineFiles?: Record<string, BaselineEntry>
 	): Promise<void> {
 		const adapter = this.app.vault.adapter;
 		if (!(await adapter.exists(configDir))) {
@@ -217,8 +249,25 @@ export class LocalScanner implements LocalVaultPort {
 					continue;
 				}
 				try {
-					const buf = await adapter.readBinary(normFile);
 					const stat = await adapter.stat(normFile);
+					const cached = baselineFiles?.[normFile];
+					if (
+						cached &&
+						cached.md5 &&
+						stat &&
+						stat.mtime === cached.localMtime &&
+						stat.size === cached.size
+					) {
+						files.set(normFile, {
+							relativePath: normFile,
+							md5: cached.md5,
+							mtime: stat.mtime,
+							size: stat.size,
+						});
+						continue;
+					}
+
+					const buf = await adapter.readBinary(normFile);
 					files.set(normFile, {
 						relativePath: normFile,
 						md5: computeMd5(buf),
@@ -236,6 +285,21 @@ export class LocalScanner implements LocalVaultPort {
 				}
 			}
 		}
+	}
+
+	private async resolveLocalMtime(
+		normalizedPath: string,
+		fallbackMtime?: number
+	): Promise<number> {
+		try {
+			const stat = await this.app.vault.adapter?.stat?.(normalizedPath);
+			if (stat && typeof stat.mtime === "number" && stat.mtime > 0) {
+				return stat.mtime;
+			}
+		} catch {
+			// Fall through to TFile stat
+		}
+		return fallbackMtime && fallbackMtime > 0 ? fallbackMtime : Date.now();
 	}
 
 	private async writeHiddenFileBinary(

@@ -53,6 +53,27 @@ export function isPathUnderConfigDir(
 	return norm === cfg || norm.startsWith(`${cfg}/`);
 }
 
+export const SYNCABLE_IMAGE_EXTENSIONS: readonly string[] = [
+	".png",
+	".jpg",
+	".jpeg",
+	".gif",
+	".webp",
+	".svg",
+	".bmp",
+	".avif",
+];
+
+export function isSyncableImagePath(relativePath: string): boolean {
+	const lower = relativePath.toLowerCase();
+	return SYNCABLE_IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+export function isSyncableVaultFilePath(relativePath: string): boolean {
+	const lower = relativePath.toLowerCase();
+	return lower.endsWith(".md") || isSyncableImagePath(lower);
+}
+
 export function isSyncableFilePath(
 	relativePath: string,
 	syncObsidianConfig = false,
@@ -61,7 +82,7 @@ export function isSyncableFilePath(
 	if (syncObsidianConfig && isPathUnderConfigDir(relativePath, configDir)) {
 		return true;
 	}
-	return relativePath.toLowerCase().endsWith(".md");
+	return isSyncableVaultFilePath(relativePath);
 }
 
 export const MAX_LOG_ENTRIES = 200;

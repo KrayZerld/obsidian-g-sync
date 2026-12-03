@@ -468,7 +468,7 @@ export class GSyncSettingTab extends PluginSettingTab {
 		// 4. 保存同步（秒）
 		const debounceSetting = new Setting(itemsEl)
 			.setName("保存同步（秒）")
-			.setDesc("监听 .md 文件增删改重命名事件，在连续编辑停止 N 秒后自动触发同步；填 0 或留空表示关闭");
+			.setDesc("监听 .md 笔记与常见图片文件的增删改重命名事件，在连续编辑停止 N 秒后自动触发同步；填 0 或留空表示关闭");
 		const debounceErrEl = this.createInlineErrorEl(debounceSetting.descEl);
 
 		const validateDebounce = (raw: string): { valid: boolean; value: number; err: string } => {

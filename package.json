@@ -1,8 +1,8 @@
 {
 	"name": "obsidian-g-sync",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"author": "KrayZerld & Geminyan",
-	"description": "Bidirectional incremental Markdown sync between Obsidian Vault and Google Drive.",
+	"description": "Bidirectional incremental Markdown and image sync between Obsidian Vault and Google Drive.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
@@ -18,12 +18,13 @@
 		"google-drive",
 		"markdown"
 	],
-	"license": "MIT",
+	"license": "Apache-2.0",
+	"packageManager": "pnpm@12.25.1",
 	"devDependencies": {
 		"@types/node": "^22.10.0",
 		"builtin-modules": "^4.0.0",
 		"esbuild": "^0.25.0",
-		"obsidian": "latest",
+		"obsidian": "^1.14.4",
 		"typescript": "^5.7.2",
 		"vitest": "^3.0.5"
 	}

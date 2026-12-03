@@ -1,6 +1,6 @@
 import { Notice, Plugin, TFile, type TAbstractFile } from "obsidian";
 import { GoogleAuthService } from "./auth/GoogleAuthService";
-import { createDefaultSettings } from "./constants";
+import { createDefaultSettings, isSyncableVaultFilePath } from "./constants";
 import { GoogleDriveClient } from "./drive/GoogleDriveClient";
 import { AuthenticatedHttpClient, createObsidianRawRequester } from "./drive/HttpClient";
 import { StorageService } from "./storage/StorageService";
@@ -347,7 +347,7 @@ export default class GSyncPlugin extends Plugin {
 
 	private registerVaultSyncEvents(): void {
 		const handlePathChange = (path: string) => {
-			if (!path.toLowerCase().endsWith(".md")) return;
+			if (!isSyncableVaultFilePath(path)) return;
 			if (this.syncEngine.isPathSuppressed(path)) return;
 
 			const matcher = new IgnoreMatcher(this.settings.ignoreRules, {
@@ -360,7 +360,7 @@ export default class GSyncPlugin extends Plugin {
 		};
 
 		const onFileEvent = (file: TAbstractFile) => {
-			if (file instanceof TFile || file.path.toLowerCase().endsWith(".md")) {
+			if (file instanceof TFile || isSyncableVaultFilePath(file.path)) {
 				handlePathChange(file.path);
 			}
 		};

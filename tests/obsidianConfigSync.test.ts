@@ -161,9 +161,10 @@ describe(".obsidian config sync & local.json device isolation", () => {
 		);
 	});
 
-	it("scans non-md files inside .obsidian on Drive while keeping vault root md-only", async () => {
+	it("scans non-md files inside .obsidian on Drive while keeping vault root limited to md and common images", async () => {
 		expect(isSyncableFilePath("notes/a.md", true)).toBe(true);
-		expect(isSyncableFilePath("attachments/img.png", true)).toBe(false);
+		expect(isSyncableFilePath("attachments/img.png", true)).toBe(true);
+		expect(isSyncableFilePath("attachments/doc.pdf", true)).toBe(false);
 		expect(isSyncableFilePath(".obsidian/app.json", true)).toBe(true);
 		expect(isSyncableFilePath(".obsidian/app.json", false)).toBe(false);
 		expect(guessContentType("app.json")).toBe("application/json; charset=utf-8");
@@ -200,6 +201,14 @@ describe(".obsidian config sync & local.json device isolation", () => {
 								md5Checksum: "m2",
 								modifiedTime: "2026-11-25T10:00:00Z",
 								size: "99",
+							},
+							{
+								id: "f-pdf",
+								name: "manual.pdf",
+								mimeType: "application/pdf",
+								md5Checksum: "m9",
+								modifiedTime: "2026-11-25T10:00:00Z",
+								size: "1024",
 							},
 						],
 					},
@@ -247,7 +256,11 @@ describe(".obsidian config sync & local.json device isolation", () => {
 			{ syncObsidianConfig: true, configDir: ".obsidian" }
 		);
 
-		expect(Array.from(scan.files.keys()).sort()).toEqual([".obsidian/app.json", "hello.md"]);
+		expect(Array.from(scan.files.keys()).sort()).toEqual([
+			".obsidian/app.json",
+			"hello.md",
+			"pic.png",
+		]);
 	});
 
 	it("invokes onOwnConfigUpdated when remote obsidian-g-sync/data.json is downloaded", async () => {

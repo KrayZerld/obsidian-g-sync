@@ -1,8 +1,8 @@
 # g-Sync (`obsidian-g-sync`)
 
-> **Version**: `0.2.0` · **Min Obsidian**: `1.11.0+` · **Platform**: Obsidian Desktop Only · **Author**: KrayZerld & Geminyan
+> **Version**: `0.2.1` · **Min Obsidian**: `1.11.0+` · **Platform**: Obsidian Desktop Only · **Author**: KrayZerld & Geminyan
 
-一款面向 Obsidian 桌面端的轻量级 Google Drive 双向增量同步插件：纯客户端直连 **Google Drive API v3**（无任何自建中转服务器），采用用户自有（BYO）Google OAuth 2.0 凭据与基于「本地 / 远端 / 基线」的三向比对算法，专注于 Vault 内 Markdown（`.md`）文档的高可靠增量同步、零数据静默丢失与全链路可观测性。
+一款面向 Obsidian 桌面端的轻量级 Google Drive 双向增量同步插件：纯客户端直连 **Google Drive API v3**（无任何自建中转服务器），采用用户自有（BYO）Google OAuth 2.0 凭据与基于「本地 / 远端 / 基线」的三向比对算法，专注于 Vault 内 Markdown（`.md`）文档与常见图片（`.png` / `.jpg` / `.jpeg` / `.gif` / `.webp` / `.svg` / `.bmp` / `.avif`）的高可靠增量同步、零数据静默丢失与全链路可观测性。
 
 ---
 
@@ -14,8 +14,8 @@
   - 全部网络请求统一走 Obsidian 内置 `requestUrl`，规避 CORS 限制并自动继承系统代理。
 - **三向比对与多触发双向增量同步**
   - 基于 **Local / Remote / Baseline** 三向比对决策矩阵，精准区分新增、修改、删除、双删与删改互斥（**保护优先**：一端修改另一端删除时自动保留修改并重新同步）。
-  - 字节级 MD5 校验（通过 `readBinary` / `modifyBinary` 避免跨平台换行符导致的哈希漂移），原生支持 0 字节空文件；单文件超过 `5MB` 自动切换 Google Drive Resumable Upload 分块上传。
-  - 支持 **启动同步**（`onLayoutReady`）、**定时同步**（1–1440 分钟可配）、**保存防抖同步**（监听 `.md` 的 `create` / `modify` / `delete` / `rename`，内置插件自触发事件抑制窗口杜绝死循环）以及 **手动同步**（设置页按钮 & 命令面板 `g-Sync: 立即同步`）。
+  - 字节级 MD5 校验（通过 `readBinary` / `modifyBinary` 避免跨平台换行符导致的哈希漂移，内置 `mtime + size` 基线 MD5 快速缓存降低大量图片扫描 I/O），原生支持 0 字节空文件；单文件超过 `5MB` 自动切换 Google Drive Resumable Upload 分块上传。
+  - 支持 **启动同步**（`onLayoutReady`）、**定时同步**（1–1440 分钟可配）、**保存防抖同步**（监听 `.md` 笔记与常见图片的 `create` / `modify` / `delete` / `rename`，内置插件自触发事件抑制窗口杜绝死循环）以及 **手动同步**（设置页按钮 & 命令面板 `g-Sync: 立即同步`）。
   - 全局 `isSyncing` 互斥锁 + `pendingSync` 并发合并，中途失败时已成功文件按断点落盘至基线，避免重复传输；遇到 `429` / `5xx` 自动执行指数退避重试（`1s / 2s / 4s`，最多 3 次）。
 - **零意外丢失的冲突保留与无损初始化**
   - **首次同步 / 重置基线后**：进入无损合并模式，绝不执行任何本地或云端删除。
@@ -99,6 +99,11 @@
 
 ## 更新日志
 
+### `0.2.1`
+- **新增**：内置支持 8 种 Obsidian 原生渲染常见图片格式同步（`.png` / `.jpg` / `.jpeg` / `.gif` / `.webp` / `.svg` / `.bmp` / `.avif`，大小写不敏感），支持标准 `image/*` MIME 类型推断、保存防抖事件监听、`Ignore` 路径补全图片识别与冲突副本原扩展名保留。
+- **优化**：本地扫描新增 `mtime + size` 基线 MD5 快速缓存，未变更文件直接复用基线 MD5 跳过重复读盘，显著降低大体积图库同步 I/O。
+- **工程**：包管理与 CI/Release 工作流迁移至 `pnpm`；开源协议更新为 **Apache License 2.0**。
+
 ### `0.2.0`
 - **新增**：支持可选同步 `.obsidian` 配置目录（`Sync` 页开关，默认关闭；同步核心配置、外观主题、CSS 片段及第三方插件，强制硬排除 `workspace.json`、`workspace-mobile.json` 与本插件本机文件，远端更新 `obsidian-g-sync/data.json` 时自动热重载共享配置）。
 - **新增**：本机专属状态拆分存储至 `local.json`（含**设备名称**与 OAuth 授权状态/Token，强制不同步；旧版 `data.json` 数据自动无感迁移）。
@@ -120,23 +125,23 @@
 
 ```bash
 # 安装依赖
-npm install
+pnpm install
 
 # 开发监听构建
-npm run dev
+pnpm run dev
 
 # 类型检查
-npm run typecheck
+pnpm run typecheck
 
 # 运行单元测试
-npm test
+pnpm test
 
 # 生产构建（输出 main.js）
-npm run build
+pnpm run build
 ```
 
 ---
 
 ## License / Credits
 
-MIT License · Created by **KrayZerld & Geminyan**.
+Apache License 2.0 · Created by **KrayZerld & Geminyan**.

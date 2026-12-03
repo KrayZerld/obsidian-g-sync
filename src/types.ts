@@ -196,7 +196,8 @@ export interface DriveClientLike {
 export interface LocalVaultPort {
 	listMarkdownSnapshots(
 		shouldIgnorePath: (relativePath: string, isDir?: boolean) => boolean,
-		scope?: ScanScopeOptions
+		scope?: ScanScopeOptions,
+		baselineFiles?: Record<string, BaselineEntry>
 	): Promise<{
 		files: Map<string, LocalFileSnapshot>;
 		warnings: SyncLogDetail[];

@@ -26,12 +26,18 @@ const FILE_FIELDS = "id,name,mimeType,md5Checksum,modifiedTime,size,parents";
 export function guessContentType(fileName?: string): string {
 	const lower = (fileName ?? "").toLowerCase();
 	if (lower.endsWith(".md")) return "text/markdown; charset=utf-8";
+	if (lower.endsWith(".png")) return "image/png";
+	if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+	if (lower.endsWith(".gif")) return "image/gif";
+	if (lower.endsWith(".webp")) return "image/webp";
+	if (lower.endsWith(".svg")) return "image/svg+xml";
+	if (lower.endsWith(".bmp")) return "image/bmp";
+	if (lower.endsWith(".avif")) return "image/avif";
 	if (lower.endsWith(".json")) return "application/json; charset=utf-8";
 	if (lower.endsWith(".css")) return "text/css; charset=utf-8";
 	if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs")) {
 		return "application/javascript; charset=utf-8";
 	}
-	if (lower.endsWith(".svg")) return "image/svg+xml";
 	if (lower.endsWith(".txt")) return "text/plain; charset=utf-8";
 	return "application/octet-stream";
 }

@@ -288,7 +288,8 @@ export class SyncEngine {
 			const [localScan, remoteScan] = await Promise.all([
 				this.deps.localVault.listMarkdownSnapshots(
 					(p, isDir) => ignoreMatcher.isIgnored(p, Boolean(isDir)),
-					scope
+					scope,
+					baselineFiles
 				),
 				this.deps.drive.listAllMarkdownFiles(
 					folderId,
